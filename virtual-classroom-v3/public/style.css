@@ -87,6 +87,8 @@ body {
 }
 .subtitle { color: var(--muted); margin: 0 0 20px; }
 
+.version { font-size: 11px; color: var(--muted); margin: 10px 0 0; opacity: 0.7; }
+
 .join-card input, .join-card select {
     display: block;
     width: 100%;
@@ -151,6 +153,8 @@ header h2 { margin: 0; font-size: 20px; }
 }
 
 #userCount { font-size: 14px; }
+
+#connStatus.conn-off { color: #ff8a80; font-size: 13px; }
 
 .header-btns { display: flex; gap: 8px; margin-inline-start: auto; align-items: center; }
 

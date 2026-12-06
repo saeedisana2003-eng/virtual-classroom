@@ -1,5 +1,30 @@
 const socket = io();
 
+// If the connection drops for a moment (phone network, the free server
+// waking up), socket.io reconnects by itself — but the server has
+// forgotten this user by then (new connection, no class), while the page
+// still shows the class. So re-join the same class automatically;
+// without this, chat, drawing and voice silently stop working.
+socket.on('connect', () => {
+    setConnStatus(true);
+    if (myClassName) {
+        socket.emit('join-class', { className: myClassName, userName: myName, role: myRole, password: myPassword });
+    }
+});
+
+socket.on('disconnect', () => {
+    setConnStatus(false);
+    // Drop the dead voice calls; they are rebuilt after the re-join.
+    Object.keys(voicePeers).forEach((id) => closePeer(id));
+});
+
+function setConnStatus(online) {
+    const el = document.getElementById('connStatus');
+    if (!el) return;
+    el.textContent = online ? '' : (lang === 'fa' ? 'اتصال قطع شد، وصل می‌شم…' : 'Reconnecting…');
+    el.classList.toggle('conn-off', !online);
+}
+
 // pdf.js and mammoth are bundled locally, so PDFs and Word files work offline too
 if (window.pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
@@ -101,6 +126,7 @@ document.getElementById('themeBtnJoin').addEventListener('click', toggleTheme);
 let myRole = 'student';
 let myName = '';
 let myClassName = '';
+let myPassword = ''; // teacher password, kept only in memory for re-join (never saved)
 let drawing = false;
 let lastPoint = null;
 let penColor = '#e53935';
@@ -258,6 +284,7 @@ document.getElementById('joinBtn').addEventListener('click', () => {
     myName = document.getElementById('userName').value.trim() || 'Guest';
     myRole = roleSelect.value;
     const password = passwordInput.value;
+    myPassword = password;
     if (!className) return;
     document.getElementById('joinError').classList.add('hidden');
     socket.emit('join-class', { className, userName: myName, role: myRole, password });
@@ -285,6 +312,12 @@ socket.on('joined', (data) => {
     joinScreen.classList.add('hidden');
     classScreen.classList.remove('hidden');
     resizeCanvas();
+    // After a reconnect the mic stream is still alive, but the voice
+    // calls are gone: join the voice mesh again so the mic keeps working.
+    if (micOn && localStream) {
+        socket.emit('voice-join');
+        socket.emit('voice-mic', true);
+    }
 });
 
 socket.on('kicked', () => {
@@ -598,6 +631,9 @@ async function toggleMic() {
     try {
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         micOn = true;
+        // If a call with the other side already exists (it called us
+        // while our mic was off), add the new mic track to it first.
+        await addLocalTracksToPeers();
         socket.emit('voice-join');
         socket.emit('voice-mic', true);
         updateMicButton();
@@ -635,8 +671,37 @@ function closePeer(id) {
     delete peerMicOn[id];
 }
 
+// The other side may already have a call with us from when our mic was
+// off: that call was created without any audio track. When our mic comes
+// back, add the new track to those calls and re-offer, otherwise the
+// other side keeps hearing nothing even though our mic looks on.
+async function addLocalTracksToPeers() {
+    if (!localStream) return;
+    for (const id of Object.keys(voicePeers)) {
+        const pc = voicePeers[id];
+        if (!pc || pc.signalingState === 'closed') continue;
+        let added = false;
+        localStream.getTracks().forEach((track) => {
+            if (!pc.getSenders().some((sender) => sender.track === track)) {
+                pc.addTrack(track, localStream);
+                added = true;
+            }
+        });
+        if (!added) continue;
+        try {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            socket.emit('voice-offer', { to: id, offer });
+        } catch (err) { /* the peer will call us again on its next voice-join */ }
+    }
+}
+
 async function startCall(peerId, initiator) {
-    if (voicePeers[peerId]) return;
+    if (voicePeers[peerId]) {
+        // A closed call left behind still blocks a fresh one.
+        if (voicePeers[peerId].signalingState === 'closed') closePeer(peerId);
+        else return;
+    }
     const pc = new RTCPeerConnection({
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
     });
@@ -675,18 +740,29 @@ socket.on('voice-peer-joined', (peer) => {
 });
 
 socket.on('voice-offer', async (data) => {
-    await startCall(data.from, false);
-    const pc = voicePeers[data.from];
-    if (!pc) return;
-    await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    socket.emit('voice-answer', { to: data.from, answer });
+    try {
+        const old = voicePeers[data.from];
+        if (old && old.signalingState !== 'stable') {
+            // A half-finished call (both sides offered at once):
+            // drop it so this offer can land on a fresh call.
+            closePeer(data.from);
+        }
+        await startCall(data.from, false);
+        const pc = voicePeers[data.from];
+        if (!pc) return;
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('voice-answer', { to: data.from, answer });
+    } catch (err) { /* one failed handshake: the next voice-join retries */ }
 });
 
 socket.on('voice-answer', async (data) => {
     const pc = voicePeers[data.from];
-    if (pc) await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+    if (!pc) return;
+    try {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+    } catch (err) { /* stale answer: the next voice-join retries */ }
 });
 
 socket.on('voice-ice', async (data) => {
