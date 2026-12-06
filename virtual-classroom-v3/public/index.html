@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Classroom</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="joinScreen" class="screen">
+    <div class="join-card">
+        <h1 data-i18n="appTitle">Virtual Classroom</h1>
+        <p class="subtitle" data-i18n="appSubtitle">Create a class, share a file, draw on it live.</p>
+        <input id="className" type="text" data-i18n-ph="classNamePh" placeholder="Class name">
+        <input id="userName" type="text" data-i18n-ph="yourNamePh" placeholder="Your name">
+        <select id="role">
+            <option value="teacher" data-i18n="teacher">Teacher</option>
+            <option value="student" data-i18n="student">Student</option>
+        </select>
+        <input id="teacherPassword" type="password" data-i18n-ph="passwordPh" placeholder="Teacher password" class="hidden">
+        <p id="joinError" class="error hidden"></p>
+        <button id="joinBtn" data-i18n="joinBtn">Join class</button>
+        <div class="join-tools">
+            <button id="langBtnJoin" class="small-btn">English</button>
+            <button id="themeBtnJoin" class="small-btn icon-btn" title="Theme">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="classScreen" class="screen hidden">
+    <header>
+        <h2 id="classTitle"></h2>
+        <span id="roleBadge"></span>
+        <span id="userCount"></span>
+        <div class="header-btns">
+            <button id="langBtn" class="header-btn pill">English</button>
+            <button id="themeBtn" class="header-btn icon-btn" title="Theme">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <div id="toolbar" class="toolbar">
+        <button id="micBtn" class="icon-btn mic-off" data-i18n-title="micOff" title="Mic off">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/><line class="slash" x1="4" y1="4" x2="20" y2="20" stroke-width="2.5"/></svg>
+        </button>
+        <label class="icon-btn teacher-only" data-i18n-title="uploadBtn" title="Upload file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <input id="fileInput" type="file" accept="image/*,.pdf,.docx" hidden>
+        </label>
+        <span class="toolbar-sep"></span>
+        <button id="modeFileBtn" class="icon-btn teacher-only active" data-i18n-title="modeFile" title="File">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        </button>
+        <button id="modeWhiteBtn" class="icon-btn teacher-only" data-i18n-title="modeWhite" title="Whiteboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1" fill="#ffffff" stroke="#94a3b8"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M7 10h6" stroke="#10b981"/><path d="M7 13h4" stroke="#2563eb"/></svg>
+        </button>
+        <button id="modeBlackBtn" class="icon-btn teacher-only" data-i18n-title="modeBlack" title="Blackboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1" fill="#1e293b" stroke="#64748b"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M7 10h6" stroke="#ffffff"/><path d="M7 13h4" stroke="#ffffff"/></svg>
+        </button>
+        <button id="zoomOutBtn" class="icon-btn" title="Zoom out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <span id="zoomLabel" title="Reset zoom">100%</span>
+        <button id="zoomInBtn" class="icon-btn" title="Zoom in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <span class="toolbar-sep"></span>
+        <label class="icon-btn teacher-only" data-i18n-title="penColor" title="Pen color">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+            <input id="penColor" type="color" value="#e53935">
+        </label>
+        <button id="clearBtn" class="icon-btn teacher-only" data-i18n-title="clearBtn" title="Clear drawings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+        <span class="toolbar-sep"></span>
+        <button id="muteChatBtn" class="icon-btn teacher-only" data-i18n-title="muteChatBtn" title="Close chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line class="slash" x1="4" y1="4" x2="20" y2="20" stroke-width="2.5"/></svg>
+        </button>
+        <span class="toolbar-sep"></span>
+        <span id="pdfNav" class="pdf-nav hidden">
+            <button id="prevPage" class="icon-btn nav-arrow">&#8249;</button>
+            <span id="pageLabel"></span>
+            <button id="nextPage" class="icon-btn nav-arrow">&#8250;</button>
+        </span>
+    </div>
+
+    <main>
+        <section class="board-area">
+            <div id="boardWrap">
+                <div id="boardZoom">
+                    <img id="boardImage" alt="">
+                    <div id="wordView" class="hidden"></div>
+                    <canvas id="board"></canvas>
+                    <div id="cursors"></div>
+                    <p id="emptyHint" data-i18n="emptyHint">The teacher has not shared a file yet.</p>
+                </div>
+            </div>
+            <p id="micStatus" class="mic-status hidden"></p>
+        </section>
+
+        <aside class="side">
+            <div class="panel">
+                <h3 data-i18n="peopleTitle">People in class</h3>
+                <ul id="userList"></ul>
+            </div>
+            <div class="panel chat">
+                <h3 data-i18n="chatTitle">Chat</h3>
+                <div id="chatBox"></div>
+                <div class="chat-input">
+                    <input id="chatText" type="text" data-i18n-ph="chatPh" placeholder="Write a message...">
+                    <button id="sendBtn" data-i18n="sendBtn">Send</button>
+                </div>
+            </div>
+        </aside>
+    </main>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="pdf.min.js"></script>
+<script src="mammoth.browser.min.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
