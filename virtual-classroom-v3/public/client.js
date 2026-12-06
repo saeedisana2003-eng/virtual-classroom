@@ -34,7 +34,6 @@ if (window.pdfjsLib) {
 const STR = {
     en: {
         appTitle: 'Virtual Classroom',
-        appSubtitle: 'Create a class, share a file, draw on it live.',
         classNamePh: 'Class name',
         yourNamePh: 'Your name',
         teacher: 'Teacher',
@@ -67,7 +66,6 @@ const STR = {
     },
     fa: {
         appTitle: 'کلاس مجازی',
-        appSubtitle: 'کلاس بساز، فایل به اشتراک بذار و روش زنده خط بکش.',
         classNamePh: 'نام کلاس',
         yourNamePh: 'نام شما',
         teacher: 'معلم',
